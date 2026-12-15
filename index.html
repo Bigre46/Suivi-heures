@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi des heures annualisées</title>
+<meta name="claude:search" content="Application de suivi d'un temps de travail annualisé sur une année scolaire, avec un calendrier mensuel où l'on clique sur un jour pour changer ses horaires ou son statut. Elle affiche les heures dues, réalisées et l'écart, avec un récapitulatif par mois. Sorte de compteur d'heures ou de planning annuel, sobre en noir et blanc avec un accent jaune.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#a5a5a0);--pl:light-dark(#d8d8d4,#3a3a37);--pl2:light-dark(#efefec,#262624);--ac:#ffe600;--ok:light-dark(#e3f1dc,#24361e);--fe:light-dark(#fbe1d3,#43281d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:500;line-height:1.05;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--bg);cursor:pointer;border-radius:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,.d:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--pl);background:var(--bg);border-radius:2px;width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 8px}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{color:var(--mut);margin:8px 0 0}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--pl);border:1px solid var(--pl);margin:22px 0}
+.k div{background:var(--bg);padding:14px 16px}
+.k small{display:block;color:var(--mut);font-size:14px}
+.k b{font-size:clamp(26px,4vw,36px);font-weight:600;line-height:1.1}
+.k .e b{background:var(--ac);color:#111;padding:0 6px}
+</style>
+<header class="w">
+  <h1>Suivi des heures annualisées</h1>
+  <p id="sub">Année scolaire 2026-2027 · zone C</p>
+  <div class="k">
+    <div><small>Heures dues</small><b id="kDu">–</b></div>
+    <div><small>Heures réalisées</small><b id="kRe">–</b></div>
+    <div class="e"><small id="kEl">Écart</small><b id="kEc">–</b></div>
+    <div><small>Jours travaillés</small><b id="kJ">–</b></div>
+  </div>
+</header>
+
+<style>
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar h2{font-size:clamp(24px,3.5vw,32px);flex:1;text-transform:capitalize}
+.ms{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.ms button{flex:none;min-width:64px;border-color:var(--pl);text-transform:capitalize}
+.ms button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:13px;color:var(--mut);padding:2px 4px}
+.d{min-height:86px;border:1px solid var(--pl);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:var(--bg);text-align:left;border-radius:2px;font-size:13px;line-height:1.25}
+.d.e{visibility:hidden}
+.d b{font-size:17px;font-weight:600}
+.d .t{color:var(--mut)}
+.d .du{margin-top:auto;font-weight:600;font-size:14px}
+.d.wk{background:var(--pl2);border-color:transparent}
+.d.va{background:var(--pl2)}
+.d.tr{background:var(--ok)}
+.d.fe{background:var(--fe)}
+.d.mod{box-shadow:inset 0 -4px 0 var(--ac)}
+.d.today{outline:2px solid var(--ink)}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin:12px 0 0}
+.lg i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid var(--pl)}
+.mt{margin:10px 0 0;font-size:15px}
+@media(max-width:600px){.d{min-height:64px;padding:4px;font-size:11px}.d .t{display:none}.d b{font-size:15px}.d .du{font-size:12px}}
+</style>
+<main class="w">
+  <div class="bar">
+    <h2 id="mT">Septembre 2026</h2>
+    <button id="prev" aria-label="Mois précédent">←</button>
+    <button id="next" aria-label="Mois suivant">→</button>
+  </div>
+  <div class="ms" id="ms"></div>
+  <div class="cal" id="cal"></div>
+  <p class="mt" id="mTot"></p>
+  <div class="lg">
+    <span><i style="background:var(--ok)"></i>Travaillé</span>
+    <span><i style="background:var(--pl2)"></i>Vacances / week-end</span>
+    <span><i style="background:var(--fe)"></i>Férié / pont</span>
+    <span><i style="background:var(--bg);box-shadow:inset 0 -4px 0 var(--ac)"></i>Jour modifié</span>
+  </div>
+  <p style="color:var(--mut);font-size:14px">Cliquez sur un jour pour changer ses horaires ou son statut.</p>
+</main>
+
+<style>
+section{margin:36px 0}
+section h2{font-size:26px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--pl);text-align:right}
+th:first-child,td:first-child{text-align:left;text-transform:capitalize}
+th{font-weight:500;color:var(--mut);font-size:14px}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.bars i{display:block;height:8px;background:var(--ink);opacity:.75}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-size:14px;color:var(--mut)}
+label span{display:block;margin-bottom:4px}
+.wd{display:grid;grid-template-columns:7em minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.wd input[type=checkbox]{width:24px;min-height:24px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#msg{color:var(--mut);font-size:14px;min-height:1.5em}
+textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--pl);background:var(--bg);color:var(--ink)}
+</style>
+<div class="w">
+  <section>
+    <h2>Récapitulatif par mois</h2>
+    <div class="scroll"><table id="rec"><thead><tr><th>Mois</th><th>Jours</th><th>Heures</th><th style="width:30%"></th><th>Cumul</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  </section>
+
+  <section>
+    <h2>Paramètres du contrat</h2>
+    <div class="g">
+      <label><span>Base hebdomadaire (h)</span><input id="pBase" type="number" step="0.25" min="0"></label>
+      <label><span>Temps plein annuel de référence (h)</span><input id="pRef" type="number" step="0.5" min="0"></label>
+      <label><span>Temps plein hebdomadaire (h)</span><input id="pLeg" type="number" step="0.5" min="1"></label>
+      <label><span>Ou heures annuelles dues saisies à la main (laisser vide pour calculer)</span><input id="pDu" type="number" step="0.25" min="0" placeholder="calculé"></label>
+    </div>
+    <h2 style="font-size:20px;margin:22px 0 4px">Horaires habituels</h2>
+    <p style="color:var(--mut);font-size:14px;margin:0">Appliqués à tous les jours de classe non modifiés. Pause comprise dans le temps de travail.</p>
+    <div id="wd"></div>
+    <div class="act">
+      <button id="csv">Copier le tableau (CSV pour Excel)</button>
+      <button id="reset">Annuler toutes les modifications de jours</button>
+    </div>
+    <p id="msg" role="status"></p>
+    <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Sauvegarde : copier ou coller les données</summary>
+      <p style="font-size:14px;color:var(--mut)">Les données restent dans ce navigateur. Pour les passer sur un autre appareil, copiez ce texte et collez-le là-bas.</p>
+      <textarea id="bk"></textarea>
+      <div class="act"><button id="bkC">Copier</button><button id="bkL">Charger le texte collé</button></div>
+    </details>
+  </section>
+  <p style="color:var(--mut);font-size:13px;margin-bottom:40px">Calendrier : vacances scolaires zone C 2026-2027 et jours fériés (lundi de Pâques, Ascension, pont du 7 mai, lundi de Pentecôte non travaillés). Les 2 jours d'août sont placés les 30 et 31 août 2027 ; à déplacer si besoin.</p>
+</div>
+
+<style>
+dialog{border:1px solid var(--ink);padding:0;max-width:420px;width:calc(100% - 24px);background:var(--bg);color:var(--ink);border-radius:2px}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h2{font-size:24px;text-transform:capitalize}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pri{background:var(--ink);color:var(--bg)}
+#eDur{font-size:18px;font-weight:600}
+</style>
+<dialog id="dlg">
+  <form id="frm">
+    <h2 id="eT">Jour</h2>
+    <label><span>Statut</span><select id="eS"></select></label>
+    <div class="two">
+      <label><span>Début</span><input id="eD" type="time"></label>
+      <label><span>Fin</span><input id="eF" type="time"></label>
+    </div>
+    <label><span>Pause à déduire (min)</span><input id="eP" type="number" min="0" step="5"></label>
+    <label><span>Note</span><input id="eN" type="text" maxlength="80"></label>
+    <div id="eDur"></div>
+    <div class="act" style="margin:0">
+      <button type="submit" class="pri">Enregistrer</button>
+      <button type="button" id="eR">Revenir à l'horaire habituel</button>
+      <button type="button" id="eX">Fermer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const KEY='heures-annualisees-v1';
+const ST=['Travaillé','Vacances','Férié','Pont','Non travaillé','Week-end','Absence'];
+const JR=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const VAC=[['2026-10-17','2026-11-01'],['2026-12-19','2027-01-03'],['2027-02-06','2027-02-21'],['2027-04-03','2027-04-18'],['2027-07-03','2027-08-31']];
+const FER={'2026-11-11':['Férié','Armistice'],'2026-12-25':['Férié','Noël'],'2027-01-01':['Férié',"Jour de l'an"],'2027-03-29':['Férié','Lundi de Pâques'],'2027-05-01':['Férié','Fête du travail'],'2027-05-06':['Férié','Ascension'],'2027-05-07':['Pont','Pont de l\'Ascension'],'2027-05-08':['Férié','8 mai 1945'],'2027-05-17':['Férié','Lundi de Pentecôte'],'2027-07-14':['Férié','Fête nationale'],'2027-08-15':['Férié','Assomption']};
+const START=new Date(2026,8,1),END=new Date(2027,7,31);
+const DEF={base:29.25,ref:1470,leg:35,du:'',wd:[['07:30','16:15',1],['07:30','16:15',1],['07:30','16:15',0],['07:30','16:15',1],['07:30','16:15',1]],ov:{'2027-08-30':{s:'Travaillé',d:'07:30',f:'13:37',p:0,n:"Jour d'août"},'2027-08-31':{s:'Travaillé',d:'07:30',f:'13:38',p:0,n:"Jour d'août"}}};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.wd)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mn=t=>{if(!t)return 0;const[a,b]=t.split(':').map(Number);return a*60+b};
+const hm=m=>{const s=m<0?'− ':'';m=Math.abs(Math.round(m));return s+Math.floor(m/60)+' h '+pad(m%60)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inVac=k=>VAC.some(([a,b])=>k>=a&&k<=b);
+const mName=d=>d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+
+function base(d){
+  const k=key(d),w=(d.getDay()+6)%7;
+  if(w>=5)return{s:'Week-end',n:FER[k]?FER[k][1]:''};
+  if(FER[k])return{s:FER[k][0],n:FER[k][1]};
+  const h=S.wd[w];
+  if(!h[2])return{s:'Non travaillé'};
+  if(inVac(k))return{s:'Vacances'};
+  return{s:'Travaillé',d:h[0],f:h[1],p:0};
+}
+function day(d){const k=key(d),o=S.ov[k];return o?{...o,mod:1}:base(d)}
+const dur=x=>x.s==='Travaillé'&&x.d&&x.f?Math.max(0,mn(x.f)-mn(x.d)-(+x.p||0)):0;
+
+const months=[];for(let m=new Date(START);m<=END;m=new Date(m.getFullYear(),m.getMonth()+1,1))months.push(m);
+let cur=0;{const t=new Date();const i=months.findIndex(m=>m.getFullYear()===t.getFullYear()&&m.getMonth()===t.getMonth());if(i>=0)cur=i}
+
+function stats(){
+  const per=months.map(()=>({j:0,m:0}));let tot=0,j=0;
+  for(let d=new Date(START);d<=END;d.setDate(d.getDate()+1)){
+    const x=day(d),u=dur(x);if(!u)continue;
+    const i=(d.getFullYear()-2026)*12+d.getMonth()-8;per[i].j++;per[i].m+=u;tot+=u;j++;
+  }
+  return{per,tot,j};
+}
+const due=()=>S.du!==''&&S.du!=null?(+S.du)*60:(+S.base)/(+S.leg||35)*(+S.ref)*60;
+
+function render(){
+  const st=stats(),du=due(),ec=st.tot-du;
+  $('kDu').textContent=hm(du);$('kRe').textContent=hm(st.tot);$('kJ').textContent=st.j;
+  $('kEc').textContent=(ec>0?'+ ':'')+hm(ec);
+  $('kEl').textContent=Math.abs(ec)<1?'Écart · pile sur le contrat':ec>0?'Écart · heures en trop':'Écart · heures manquantes';
+  // months strip
+  $('ms').innerHTML=months.map((m,i)=>`<button data-i="${i}" aria-current="${i===cur}">${m.toLocaleDateString('fr-FR',{month:'short'})}</button>`).join('');
+  const m=months[cur];$('mT').textContent=mName(m);
+  const first=(m.getDay()+6)%7,n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),tk=key(new Date());
+  let h=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="h">${x}</div>`).join('');
+  for(let i=0;i<first;i++)h+='<div class="d e"></div>';
+  for(let i=1;i<=n;i++){
+    const d=new Date(m.getFullYear(),m.getMonth(),i),k=key(d),x=day(d),u=dur(x);
+    const c={'Travaillé':'tr','Vacances':'va','Week-end':'wk','Férié':'fe','Pont':'fe','Non travaillé':'wk','Absence':'fe'}[x.s]||'';
+    const t=x.s==='Travaillé'?`${esc(x.d)}–${esc(x.f)}`:esc(x.n||x.s);
+    h+=`<button class="d ${c}${x.mod?' mod':''}${k===tk?' today':''}" data-k="${k}" aria-label="${JR[(d.getDay()+6)%7]} ${i} : ${esc(x.s)}"><b>${i}</b><span class="t">${t}</span>${u?`<span class="du">${hm(u)}</span>`:''}</button>`;
+  }
+  $('cal').innerHTML=h;
+  const pm=st.per[cur];$('mTot').innerHTML=`<b>${pm.j} jours · ${hm(pm.m)}</b> ce mois-ci`;
+  // recap
+  const mx=Math.max(...st.per.map(p=>p.m),1);let cu=0;
+  $('rec').tBodies[0].innerHTML=st.per.map((p,i)=>{cu+=p.m;return`<tr><td>${mName(months[i])}</td><td>${p.j}</td><td>${hm(p.m)}</td><td class="bars"><i style="width:${p.m/mx*100}%"></i></td><td>${hm(cu)}</td></tr>`}).join('');
+  $('rec').tFoot.innerHTML=`<tr><td>Total</td><td>${st.j}</td><td>${hm(st.tot)}</td><td></td><td></td></tr>`;
+  $('bk').value=JSON.stringify(S);
+}
+
+function params(){
+  $('pBase').value=S.base;$('pRef').value=S.ref;$('pLeg').value=S.leg;$('pDu').value=S.du??'';
+  $('wd').innerHTML=S.wd.map((w,i)=>`<div class="wd"><span>${JR[i]}</span><input type="time" data-w="${i}" data-f="0" value="${esc(w[0])}" aria-label="${JR[i]} début"><input type="time" data-w="${i}" data-f="1" value="${esc(w[1])}" aria-label="${JR[i]} fin"><input type="checkbox" data-w="${i}" data-f="2" ${w[2]?'checked':''} aria-label="${JR[i]} travaillé"></div>`).join('');
+}
+
+let ek=null;
+function openDay(k){
+  ek=k;const[y,mo,da]=k.split('-').map(Number),d=new Date(y,mo-1,da),x=day(d);
+  $('eT').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('eS').innerHTML=ST.map(s=>`<option${s===x.s?' selected':''}>${s}</option>`).join('');
+  const h=S.wd[Math.min((d.getDay()+6)%7,4)];
+  $('eD').value=x.d||h[0];$('eF').value=x.f||h[1];$('eP').value=x.p||0;$('eN').value=x.n||'';
+  upd();$('dlg').showModal();
+}
+function cur_(){return{s:$('eS').value,d:$('eD').value,f:$('eF').value,p:+$('eP').value||0,n:$('eN').value}}
+function upd(){const x=cur_();$('eDur').textContent=x.s==='Travaillé'?'Durée : '+hm(dur(x)):'Jour non compté';}
+
+$('frm').addEventListener('input',upd);
+$('frm').addEventListener('submit',e=>{e.preventDefault();const x=cur_();if(x.s!=='Travaillé'){delete x.d;delete x.f}S.ov[ek]=x;save();$('dlg').close();render()});
+$('eR').addEventListener('click',()=>{delete S.ov[ek];save();$('dlg').close();render()});
+$('eX').addEventListener('click',()=>$('dlg').close());
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)});
+$('ms').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){cur=+b.dataset.i;render()}});
+$('prev').addEventListener('click',()=>{if(cur>0){cur--;render()}});
+$('next').addEventListener('click',()=>{if(cur<months.length-1){cur++;render()}});
+document.addEventListener('keydown',e=>{if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+[['pBase','base'],['pRef','ref'],['pLeg','leg'],['pDu','du']].forEach(([id,f])=>$(id).addEventListener('input',e=>{S[f]=e.target.value;save();render()}));
+$('wd').addEventListener('change',e=>{const t=e.target,w=+t.dataset.w,f=+t.dataset.f;S.wd[w][f]=f===2?(t.checked?1:0):t.value;save();render()});
+const msg=t=>{$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',4000)};
+$('reset').addEventListener('click',()=>{if($('reset').dataset.c){S.ov=JSON.parse(JSON.stringify(DEF.ov));save();render();delete $('reset').dataset.c;$('reset').textContent='Annuler toutes les modifications de jours';msg('Modifications annulées.')}else{$('reset').dataset.c=1;$('reset').textContent='Confirmer ?'}});
+$('csv').addEventListener('click',async()=>{
+  const r=[['Date','Jour','Statut','Début','Fin','Pause (min)','Durée (h)','Note'].join(';')];
+  for(let d=new Date(START);d<=END;d.setDate(d.getDate()+1)){const x=day(d);r.push([d.toLocaleDateString('fr-FR'),JR[(d.getDay()+6)%7],x.s,x.s==='Travaillé'?x.d:'',x.s==='Travaillé'?x.f:'',x.p||'',(dur(x)/60).toFixed(2).replace('.',','),(x.n||'').replace(/;/g,',')].join(';'))}
+  try{await navigator.clipboard.writeText(r.join('\n'));msg('Tableau copié : collez-le dans Excel.')}catch(e){msg('Copie refusée par le navigateur.')}
+});
+$('bkC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bk').value);msg('Sauvegarde copiée.')}catch(e){$('bk').select();msg('Sélectionnez le texte et copiez-le.')}});
+$('bkL').addEventListener('click',()=>{try{const o=JSON.parse($('bk').value);if(!o.wd||!o.ov)throw 0;S=o;save();params();render();msg('Données chargées.')}catch(e){msg('Texte non reconnu.')}});
+
+params();render();
+}
+</script>
+</body>
+</html>
